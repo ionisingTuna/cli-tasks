@@ -3,22 +3,58 @@
 const fs = require('fs');
 const path = require('path');
 
-const TASKS_FILE = path.join(__dirname, 'tasks.json');
+const TASKS_FILE = process.env.CLI_TASKS_FILE || path.join(__dirname, 'tasks.json');
 
 function loadTasks() {
   if (!fs.existsSync(TASKS_FILE)) {
     return [];
   }
-  const data = fs.readFileSync(TASKS_FILE, 'utf8');
-  return JSON.parse(data);
+  let data;
+  try {
+    data = fs.readFileSync(TASKS_FILE, 'utf8');
+  } catch (err) {
+    console.error(`Could not read tasks file (${TASKS_FILE}): ${err.message}`);
+    process.exitCode = 1;
+    return null;
+  }
+  try {
+    const tasks = JSON.parse(data);
+    if (!Array.isArray(tasks)) {
+      throw new Error('expected a JSON array of tasks');
+    }
+    return tasks;
+  } catch (err) {
+    console.error(`Tasks file (${TASKS_FILE}) is corrupted: ${err.message}`);
+    console.error('Fix or remove the file to continue.');
+    process.exitCode = 1;
+    return null;
+  }
 }
 
 function saveTasks(tasks) {
-  fs.writeFileSync(TASKS_FILE, JSON.stringify(tasks, null, 2));
+  const tmpFile = `${TASKS_FILE}.tmp`;
+  try {
+    fs.writeFileSync(tmpFile, JSON.stringify(tasks, null, 2));
+    fs.renameSync(tmpFile, TASKS_FILE);
+  } catch (err) {
+    console.error(`Could not save tasks to ${TASKS_FILE}: ${err.message}`);
+    process.exitCode = 1;
+    return false;
+  }
+  return true;
+}
+
+function parseTaskId(id) {
+  const parsed = Number.parseInt(id, 10);
+  if (Number.isNaN(parsed) || String(parsed) !== String(id).trim()) {
+    return null;
+  }
+  return parsed;
 }
 
 function addTask(description) {
   const tasks = loadTasks();
+  if (tasks === null) return;
   const task = {
     id: tasks.length > 0 ? Math.max(...tasks.map(t => t.id)) + 1 : 1,
     description,
@@ -26,12 +62,13 @@ function addTask(description) {
     createdAt: new Date().toISOString()
   };
   tasks.push(task);
-  saveTasks(tasks);
+  if (!saveTasks(tasks)) return;
   console.log(`Added task #${task.id}: ${description}`);
 }
 
 function listTasks() {
   const tasks = loadTasks();
+  if (tasks === null) return;
   if (tasks.length === 0) {
     console.log('No tasks found. Add one with: todo add "your task"');
     return;
@@ -46,27 +83,43 @@ function listTasks() {
 }
 
 function completeTask(id) {
+  const taskId = parseTaskId(id);
+  if (taskId === null) {
+    console.log(`Invalid task ID: ${id}`);
+    process.exitCode = 1;
+    return;
+  }
   const tasks = loadTasks();
-  const task = tasks.find(t => t.id === parseInt(id));
+  if (tasks === null) return;
+  const task = tasks.find(t => t.id === taskId);
   if (!task) {
-    console.log(`Task #${id} not found`);
+    console.log(`Task #${taskId} not found`);
+    process.exitCode = 1;
     return;
   }
   task.completed = true;
-  saveTasks(tasks);
-  console.log(`Completed task #${id}: ${task.description}`);
+  if (!saveTasks(tasks)) return;
+  console.log(`Completed task #${taskId}: ${task.description}`);
 }
 
 function deleteTask(id) {
+  const taskId = parseTaskId(id);
+  if (taskId === null) {
+    console.log(`Invalid task ID: ${id}`);
+    process.exitCode = 1;
+    return;
+  }
   const tasks = loadTasks();
-  const index = tasks.findIndex(t => t.id === parseInt(id));
+  if (tasks === null) return;
+  const index = tasks.findIndex(t => t.id === taskId);
   if (index === -1) {
-    console.log(`Task #${id} not found`);
+    console.log(`Task #${taskId} not found`);
+    process.exitCode = 1;
     return;
   }
   const deleted = tasks.splice(index, 1)[0];
-  saveTasks(tasks);
-  console.log(`Deleted task #${id}: ${deleted.description}`);
+  if (!saveTasks(tasks)) return;
+  console.log(`Deleted task #${taskId}: ${deleted.description}`);
 }
 
 function showHelp() {
@@ -87,52 +140,64 @@ Examples:
   `);
 }
 
-const args = process.argv.slice(2);
-const command = args[0];
+function main(argv) {
+  const args = argv.slice(2);
+  const command = args[0];
 
-switch (command) {
-  case 'add':
-    if (args.length < 2) {
-      console.log('Please provide a task description');
+  switch (command) {
+    case 'add':
+      if (args.length < 2) {
+        console.log('Please provide a task description');
+        process.exitCode = 1;
+        break;
+      }
+      addTask(args.slice(1).join(' '));
       break;
-    }
-    addTask(args.slice(1).join(' '));
-    break;
 
-  case 'list':
-  case 'ls':
-    listTasks();
-    break;
-
-  case 'complete':
-  case 'done':
-    if (args.length < 2) {
-      console.log('Please provide a task ID');
-      break;
-    }
-    completeTask(args[1]);
-    break;
-
-  case 'delete':
-  case 'rm':
-    if (args.length < 2) {
-      console.log('Please provide a task ID');
-      break;
-    }
-    deleteTask(args[1]);
-    break;
-
-  case 'help':
-  case '--help':
-  case '-h':
-    showHelp();
-    break;
-
-  default:
-    if (!command) {
+    case 'list':
+    case 'ls':
       listTasks();
-    } else {
-      console.log(`Unknown command: ${command}`);
+      break;
+
+    case 'complete':
+    case 'done':
+      if (args.length < 2) {
+        console.log('Please provide a task ID');
+        process.exitCode = 1;
+        break;
+      }
+      completeTask(args[1]);
+      break;
+
+    case 'delete':
+    case 'rm':
+      if (args.length < 2) {
+        console.log('Please provide a task ID');
+        process.exitCode = 1;
+        break;
+      }
+      deleteTask(args[1]);
+      break;
+
+    case 'help':
+    case '--help':
+    case '-h':
       showHelp();
-    }
+      break;
+
+    default:
+      if (!command) {
+        listTasks();
+      } else {
+        console.log(`Unknown command: ${command}`);
+        showHelp();
+        process.exitCode = 1;
+      }
+  }
 }
+
+if (require.main === module) {
+  main(process.argv);
+}
+
+module.exports = { loadTasks, saveTasks, addTask, listTasks, completeTask, deleteTask, main };
