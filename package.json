@@ -1,15 +1,19 @@
 {
   "name": "cli-tasks",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A simple CLI todo app",
   "main": "todo.js",
   "bin": {
     "todo": "./todo.js"
   },
   "scripts": {
-    "start": "node todo.js"
+    "start": "node todo.js",
+    "test": "node --test"
   },
   "keywords": ["cli", "todo", "tasks"],
   "author": "",
-  "license": "MIT"
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
 }

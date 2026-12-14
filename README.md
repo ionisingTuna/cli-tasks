@@ -45,3 +45,11 @@ todo help
 - Delete tasks
 - Persistent storage using JSON file
 - Simple and intuitive CLI interface
+
+## Development
+
+Run the test suite (Node.js 18+):
+
+```bash
+npm test
+```
