@@ -53,3 +53,18 @@ Run the test suite (Node.js 18+):
 ```bash
 npm test
 ```
+
+## Development
+
+The CLI is written in TypeScript at `src/todo.ts`; the runnable `todo.js`
+at the repo root is the compiled artifact. Edit the source, then rebuild:
+
+```bash
+npm install
+npm run typecheck   # strict tsc check
+npm run build       # regenerates todo.js
+npm test            # end-to-end CLI tests against the built artifact
+```
+
+CI runs the type check, rebuilds the artifact (and fails if the committed
+`todo.js` is stale), and runs the tests on every push and pull request.
