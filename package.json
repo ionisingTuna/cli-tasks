@@ -8,12 +8,22 @@
   },
   "scripts": {
     "start": "node todo.js",
-    "test": "node --test"
+    "test": "node --test",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit"
   },
-  "keywords": ["cli", "todo", "tasks"],
+  "keywords": [
+    "cli",
+    "todo",
+    "tasks"
+  ],
   "author": "",
   "license": "MIT",
   "engines": {
     "node": ">=18"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
   }
 }
