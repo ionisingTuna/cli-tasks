@@ -68,3 +68,23 @@ npm test            # end-to-end CLI tests against the built artifact
 
 CI runs the type check, rebuilds the artifact (and fails if the committed
 `todo.js` is stale), and runs the tests on every push and pull request.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    A["Terminal: todo command"] --> B["todo.js: compiled Node entry point"]
+    C["src/todo.ts: CLI and task operations"] -->|"npm run build"| B
+    B --> D["Add, list, complete or delete"]
+    D --> E["Local JSON task file"]
+```
+
+## Local setup
+
+```mermaid
+flowchart TD
+    A["Node.js 18 or newer"] --> B["npm ci"]
+    B --> C["npm run build"]
+    C --> D["node todo.js help"]
+    C --> E["npm test"]
+```
