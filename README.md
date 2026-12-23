@@ -1,6 +1,6 @@
 # CLI Tasks
 
-A simple command-line todo app built with Node.js.
+A simple command-line todo app. Use the Node.js version or build the optional Rust binary.
 
 ## Installation
 
@@ -46,13 +46,34 @@ todo help
 - Persistent storage using JSON file
 - Simple and intuitive CLI interface
 
-## Development
+## Optional native CLI
 
-Run the test suite (Node.js 18+):
+`todo-native` is a standalone Rust binary for fast one-off commands and systems
+without Node.js. It supports the same task commands and aliases. The existing
+`todo` command and npm install remain unchanged.
+
+Build it with a current stable Rust toolchain:
 
 ```bash
-npm test
+cargo install --path . --locked
+todo-native add "Buy groceries"
+todo-native list
 ```
+
+By default, `todo-native` uses `tasks.json` in the current directory. The Node
+version defaults to `tasks.json` next to `todo.js`. To use the same list from
+both, point `CLI_TASKS_FILE` at the same absolute path:
+
+```bash
+export CLI_TASKS_FILE="$HOME/tasks.json"
+todo-native list
+todo list
+```
+
+To read an existing list, use the path to that file instead of creating a new
+one. No conversion is needed. Run commands that modify a shared file one at a
+time: atomic file replacement protects against partial writes, but it doesn't
+lock concurrent edits.
 
 ## Development
 
@@ -66,10 +87,18 @@ npm run build       # regenerates todo.js
 npm test            # end-to-end CLI tests against the built artifact
 ```
 
-CI runs the type check, rebuilds the artifact (and fails if the committed
-`todo.js` is stale), and runs the tests on every push and pull request.
+Use the same command tests against the Rust binary, plus shared-file tests:
 
-## Architecture
+```bash
+cargo build --release --locked
+CLI_TASKS_TEST_BIN="$PWD/target/release/todo-native" npm test
+```
+
+CI tests both implementations on pull requests and on pushes to `main`. It also
+checks TypeScript types, verifies the committed `todo.js` is up to date, and
+checks Rust formatting and lint.
+
+## Node.js architecture
 
 ```mermaid
 flowchart TD
@@ -79,7 +108,7 @@ flowchart TD
     D --> E["Local JSON task file"]
 ```
 
-## Local setup
+## Node.js local setup
 
 ```mermaid
 flowchart TD
