@@ -1,5 +1,11 @@
 # CLI Tasks
 
+[Watch the 8 second promo](promo/promo.mp4)
+
+![Synthetic screenshot of CLI Tasks adding and listing fictional tasks](screenshots/task-list.png)
+
+![Synthetic screenshot of CLI Tasks completing and deleting fictional tasks](screenshots/complete-and-delete.png)
+
 A simple command-line todo app. Use the Node.js version or build the optional Rust binary.
 
 ## Installation
