@@ -21,3 +21,10 @@ jobs:
           npm run build
           git diff --exit-code -- todo.js
       - run: npm test
+      - name: Build and test the optional Rust CLI
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt --component clippy
+          cargo +stable fmt --check
+          cargo +stable clippy --locked -- -D warnings
+          cargo +stable build --release --locked
+          CLI_TASKS_TEST_BIN="$PWD/target/release/todo-native" npm test
