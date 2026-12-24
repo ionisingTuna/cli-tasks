@@ -1,5 +1,7 @@
 # CLI Tasks
 
+https://github.com/user-attachments/assets/e900eb45-9b51-400d-8d39-cb774200f770
+
 [Watch the 8 second promo](promo/promo.mp4)
 
 ![Synthetic screenshot of CLI Tasks adding and listing fictional tasks](screenshots/task-list.png)
